@@ -17,7 +17,11 @@ of that object (colors, groups, rotation and scale are kept). One undo removes t
 
 ## D-Pad
 Changes GD's own edit tab **D-Pad** (from the mod settings, applied straight away):
-- **D-Pad Style**: GD's **Default** arrows, or **BetterEdit**-style blue move buttons.
+- **Edit Tab Style**:
+  - **Default**: GD's D-Pad.
+  - **BetterEdit D-Pad**: GD's D-Pad with BetterEdit-style blue move buttons as arrows.
+  - **BetterEdit Move Menu**: BetterEdit's whole move menu: every move size (small, normal, big, tiny,
+    1/2, 1/4, 1/8, pixel) as a little D-Pad, 4 per page, with the other edit buttons underneath.
 - **Swap D-Pad and Movement Types**: puts the D-Pad in the middle and the movement type buttons on the left.
 
 You can show the Onion Skin / Flood Fill buttons on PC too in the mod settings.

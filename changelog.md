@@ -1,3 +1,7 @@
+# v1.2.0
+- New Edit Tab Style: BetterEdit Move Menu (all move sizes as small D-Pads, plus 1/4, 1/8 and pixel steps)
+- BetterEdit D-Pad arrows now use GD's normal-size move button icons
+
 # v1.1.1
 - The D-Pad options now change GD's built-in D-Pad instead of adding a separate one
 - D-Pad Style: Default (GD's arrows) or BetterEdit (classic blue move buttons)
