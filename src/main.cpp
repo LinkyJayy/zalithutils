@@ -63,14 +63,14 @@ class $modify(ZUEditorUI, EditorUI) {
         } else {
             // Fallback if node IDs are missing: our own little menu on the right.
             auto winSize = CCDirector::sharedDirector()->getWinSize();
-            auto menu = CCMenu::create();
-            menu->setID("zalithutils-menu"_spr);
-            menu->setPosition({winSize.width - 24.f, winSize.height / 2.f + 60.f});
+            auto own = CCMenu::create();
+            own->setID("zalithutils-menu"_spr);
+            own->setPosition({winSize.width - 24.f, winSize.height / 2.f + 60.f});
             onionBtn->setPosition({0.f, 22.f});
             fillBtn->setPosition({0.f, -22.f});
-            menu->addChild(onionBtn);
-            menu->addChild(fillBtn);
-            this->addChild(menu, 10);
+            own->addChild(onionBtn);
+            own->addChild(fillBtn);
+            this->addChild(own, 10);
         }
     }
 

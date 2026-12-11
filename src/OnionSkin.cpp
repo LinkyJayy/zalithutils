@@ -167,7 +167,7 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
                 if (scale->m_divideY && sy != 0.f) sy = 1.f / sy;
                 if (auto center = pointOf(t->m_centerGroupID)) {
                     CCPoint pivot = center->getPosition();
-                    next.pos = {pivot.x + (s.pos.x - pivot.x) * sx, pivot.y + (s.pos.y - pivot.y) * sy};
+                    next.pos = CCPoint{pivot.x + (s.pos.x - pivot.x) * sx, pivot.y + (s.pos.y - pivot.y) * sy};
                 }
                 if (!scale->m_onlyMove) {
                     next.scaleX *= sx;
