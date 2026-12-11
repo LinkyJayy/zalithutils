@@ -9,3 +9,14 @@ A [Geode](https://geode-sdk.org) mod for Geometry Dash 2.2091 (Windows and Andro
 
 **D-Pad**: options for GD's built-in edit tab D-Pad: *D-Pad Style* (Default / BetterEdit) and
 *Swap D-Pad and Movement Types*.
+
+## Building
+Every push builds the mod for Windows and Android64 with GitHub Actions. The `.geode` file is in
+the run's **Build Output** artifact, and builds from the default branch are published to the `latest` release.
+
+Locally: `geode build` (needs the Geode SDK and CLI).
+
+## Notes
+- Onion Skin previews the selected objects. Move triggers in "Move to target" mode are supported;
+  rotate triggers in aim/follow mode, and triggers that follow the player or camera, depend on the game state and are skipped or approximated.
+- Flood Fill spaces copies by the object's size (rounded to the editor grid) and skips spots that already hold the same object.
