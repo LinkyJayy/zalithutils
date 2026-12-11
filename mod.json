@@ -6,10 +6,14 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.0.0",
+	"version": "v1.1.0",
 	"developer": "Zalith9",
-	"description": "Editor utilities: Onion Skin trigger previews and Flood Fill.",
-	"tags": ["editor", "enhancement", "utility"],
+	"description": "Editor utilities: Onion Skin, Flood Fill and an edit tab D-Pad.",
+	"tags": [
+		"editor",
+		"enhancement",
+		"utility"
+	],
 	"resources": {
 		"spritesheets": {
 			"ZalithUtilsSheet": [
@@ -39,7 +43,11 @@
 			"type": "color",
 			"name": "Onion Skin Tint",
 			"description": "The tint used for Onion Skin ghosts.",
-			"default": [140, 210, 255]
+			"default": [
+				140,
+				210,
+				255
+			]
 		},
 		"flood-fill-limit": {
 			"type": "int",
@@ -48,6 +56,23 @@
 			"default": 5000,
 			"min": 10,
 			"max": 50000
+		},
+		"dpad-style": {
+			"type": "string",
+			"name": "D-Pad Style",
+			"description": "Replaces the edit tab's move buttons with a <cy>D-Pad</c> and a movement type picker.\n<cg>Default</c>: blue arrow D-Pad.\n<cg>BetterEdit</c>: BetterEdit-style D-Pad made from GD's move buttons.\n<cg>Off</c>: GD's normal move buttons.\nApplies the next time you open the editor.",
+			"default": "Default",
+			"one-of": [
+				"Default",
+				"BetterEdit",
+				"Off"
+			]
+		},
+		"dpad-in-middle": {
+			"type": "bool",
+			"name": "D-Pad In Middle",
+			"description": "Swap the <cy>D-Pad</c> and the movement type picker, so the D-Pad sits in the middle and the picker on the left. Applies the next time you open the editor.",
+			"default": false
 		}
 	}
 }
