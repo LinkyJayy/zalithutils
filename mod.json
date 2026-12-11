@@ -6,9 +6,9 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.1.0",
+	"version": "v1.1.1",
 	"developer": "Zalith9",
-	"description": "Editor utilities: Onion Skin, Flood Fill and an edit tab D-Pad.",
+	"description": "Editor utilities: Onion Skin, Flood Fill and D-Pad tweaks.",
 	"tags": [
 		"editor",
 		"enhancement",
@@ -60,18 +60,17 @@
 		"dpad-style": {
 			"type": "string",
 			"name": "D-Pad Style",
-			"description": "Replaces the edit tab's move buttons with a <cy>D-Pad</c> and a movement type picker.\n<cg>Default</c>: blue arrow D-Pad.\n<cg>BetterEdit</c>: BetterEdit-style D-Pad made from GD's move buttons.\n<cg>Off</c>: GD's normal move buttons.\nApplies the next time you open the editor.",
+			"description": "The look of the arrows on GD's edit tab <cy>D-Pad</c>.\n<cg>Default</c>: GD's normal D-Pad arrows.\n<cg>BetterEdit</c>: GD's classic blue move buttons, like BetterEdit.",
 			"default": "Default",
 			"one-of": [
 				"Default",
-				"BetterEdit",
-				"Off"
+				"BetterEdit"
 			]
 		},
-		"dpad-in-middle": {
+		"swap-dpad": {
 			"type": "bool",
-			"name": "D-Pad In Middle",
-			"description": "Swap the <cy>D-Pad</c> and the movement type picker, so the D-Pad sits in the middle and the picker on the left. Applies the next time you open the editor.",
+			"name": "Swap D-Pad and Movement Types",
+			"description": "Swap the places of the <cy>D-Pad</c> and the movement type (step size) buttons in the edit tab, so the D-Pad is in the middle.",
 			"default": false
 		}
 	}
