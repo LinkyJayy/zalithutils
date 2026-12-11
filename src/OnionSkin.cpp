@@ -70,7 +70,8 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
     std::unordered_set<int> wantedGroups;
     std::vector<GameObject*> previewed;
     for (auto obj : CCArrayExt<GameObject*>(objects)) {
-        if (!obj) continue;
+        // Triggers are invisible in game, and making copies of them is unsafe.
+        if (!obj || obj->m_isTrigger) continue;
         auto groups = groupsOf(obj);
         if (groups.empty()) continue;
         previewed.push_back(obj);

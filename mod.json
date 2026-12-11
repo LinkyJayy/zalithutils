@@ -6,7 +6,7 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.2.0",
+	"version": "v1.2.1",
 	"developer": "Zalith9",
 	"description": "Editor utilities: Onion Skin, Flood Fill and D-Pad tweaks.",
 	"tags": [

@@ -130,6 +130,15 @@ class $modify(ZUEditorUI, EditorUI) {
         return layer;
     }
 
+    bool zuPopupOpen() {
+        auto scene = CCDirector::sharedDirector()->getRunningScene();
+        if (!scene || !scene->getChildren()) return false;
+        for (auto child : CCArrayExt<CCNode*>(scene->getChildren())) {
+            if (typeinfo_cast<FLAlertLayer*>(child)) return true;
+        }
+        return false;
+    }
+
     void onionTick(float) {
         auto f = m_fields.self();
         if (!f->onionEnabled) return;
@@ -140,6 +149,9 @@ class $modify(ZUEditorUI, EditorUI) {
         bool editing = m_editorLayer->m_playbackMode == PlaybackMode::Not;
         layer->setVisible(editing);
         if (!editing) return;
+
+        // Don't touch anything while a popup (e.g. a trigger's settings) is open.
+        if (this->zuPopupOpen()) return;
 
         auto result = computeOnionSkin(m_editorLayer, this->getSelectedObjects());
         if (result.sameAs(f->lastOnion)) return;

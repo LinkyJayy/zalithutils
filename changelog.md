@@ -1,3 +1,7 @@
+# v1.2.1
+- Fix a crash when editing move triggers: Onion Skin no longer previews trigger objects
+- Onion Skin pauses while a popup is open
+
 # v1.2.0
 - New Edit Tab Style: BetterEdit Move Menu (all move sizes as small D-Pads, plus 1/4, 1/8 and pixel steps)
 - BetterEdit D-Pad arrows now use GD's normal-size move button icons
