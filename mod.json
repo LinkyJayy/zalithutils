@@ -1,0 +1,53 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091"
+	},
+	"id": "zalith9.zalithutils",
+	"name": "ZalithUtils",
+	"version": "v1.0.0",
+	"developer": "Zalith9",
+	"description": "Editor utilities: Onion Skin trigger previews and Flood Fill.",
+	"tags": ["editor", "enhancement", "utility"],
+	"resources": {
+		"spritesheets": {
+			"ZalithUtilsSheet": [
+				"resources/*.png"
+			]
+		}
+	},
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"settings": {
+		"show-buttons-on-pc": {
+			"type": "bool",
+			"name": "Show Buttons On PC",
+			"description": "Also show the <cy>Onion Skin</c> and <cy>Flood Fill</c> buttons in the editor on PC. On mobile they are always shown. (On PC you can use <cg>O</c> and <cg>K</c>.)",
+			"default": false
+		},
+		"onion-max-steps": {
+			"type": "int",
+			"name": "Onion Skin Steps",
+			"description": "Maximum number of ghost previews shown per selected object.",
+			"default": 16,
+			"min": 1,
+			"max": 64
+		},
+		"onion-color": {
+			"type": "color",
+			"name": "Onion Skin Tint",
+			"description": "The tint used for Onion Skin ghosts.",
+			"default": [140, 210, 255]
+		},
+		"flood-fill-limit": {
+			"type": "int",
+			"name": "Flood Fill Limit",
+			"description": "The most objects a single Flood Fill can place.",
+			"default": 5000,
+			"min": 10,
+			"max": 50000
+		}
+	}
+}
