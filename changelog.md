@@ -1,3 +1,6 @@
+# v1.8.1
+- Removed the Triggers object group preset (it crashed the game)
+
 # v1.8.0
 - Object Groups now work in the build tab: pick an object and a panel shows every object in its group (like all sizes of a sawblade), so you can pick a variant
 - Hundreds of new built-in groups made from GD's object names (objects that only differ by size or number)

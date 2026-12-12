@@ -44,7 +44,7 @@ button again to close it.
 
 The **Obj Groups** button opens a list of object groups: sets of object types like *Spikes* or *Orbs*.
 **Select** selects every object of those types in the level (or in the current selection). Built-in
-presets: Spikes, Sawblades, Orbs, Pads, Portals, Coins, Start Positions and Triggers. Make your own
+presets: Spikes, Sawblades, Orbs, Pads, Portals, Coins and Start Positions. Make your own
 with **New Group** (from the selected objects, plus all similar objects), then **Edit** or delete it.
 Presets can be **copied** into your own group.
 
