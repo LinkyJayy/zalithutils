@@ -42,6 +42,11 @@ With several objects selected, a value box that shows **Num** or **Mixed** (beca
 different values) can be tapped to edit them all at once: **= + − × ÷** with a modifier, an optional
 per-object increment and rounding. Works in trigger popups and Edit Group (Z order, editor layers).
 
+## Level Trash
+Deleting one of your levels moves it to the **Trash** instead of deleting it right away, like the Recycle Bin
+on Windows. Open it with the trash button in **My Levels** to **restore** a level or **delete it for good**.
+Levels are emptied automatically after 30 days (change it, or turn the Trash off, in the settings).
+
 ## Color Picker
 GD's color wheel is replaced by a **saturation/brightness square**, a **hue bar** and **H / S / V** boxes,
 in every color popup. The rainbow gear button switches back to GD's wheel (and back again).

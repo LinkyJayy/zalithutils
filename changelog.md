@@ -1,3 +1,6 @@
+# v1.6.0
+- Level Trash: deleted levels go to a Trash (button in My Levels) where they can be restored or deleted for good, and are emptied after 30 days (configurable)
+
 # v1.5.0
 - New logo
 - Edit Rotate Action shows a spinning preview of the object being edited

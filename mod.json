@@ -6,7 +6,7 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.5.0",
+	"version": "v1.6.0",
 	"developer": "Zalith9",
 	"description": "Editor utilities: Onion Skin, Flood Fill, D-Pad, color picker, select filter, multi-edit and more.",
 	"tags": [
@@ -90,6 +90,20 @@
 			"name": "New Color Picker",
 			"description": "Replace GD's color wheel with a <cy>saturation/brightness square</c>, a <cy>hue bar</c> and <cg>H</c>/<cg>S</c>/<cg>V</c> boxes. The rainbow gear button next to the picker switches between this and GD's wheel.",
 			"default": true
+		},
+		"trash-enabled": {
+			"type": "bool",
+			"name": "Level Trash",
+			"description": "When you delete one of your levels, keep a copy in the <cy>Trash</c> (button in <cg>My Levels</c>) so it can be restored.",
+			"default": true
+		},
+		"trash-days": {
+			"type": "int",
+			"name": "Empty Trash After (Days)",
+			"description": "Levels in the Trash are deleted for good after this many days. <cy>0</c> keeps them forever.",
+			"default": 30,
+			"min": 0,
+			"max": 365
 		}
 	}
 }
