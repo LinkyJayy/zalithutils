@@ -7,6 +7,8 @@
 #include <cmath>
 #include <optional>
 
+using namespace zu;
+
 namespace {
 
 // A text button that looks like GD's buttons on the right of the editor.
@@ -251,14 +253,14 @@ class $modify(ZUToolsUI, EditorUI) {
             menu->updateLayout();
         } else {
             auto winSize = CCDirector::sharedDirector()->getWinSize();
-            auto menu = CCMenu::create();
-            menu->setID("tools-menu"_spr);
-            menu->setPosition({winSize.width - 70.f, winSize.height / 2.f - 40.f});
+            auto own = CCMenu::create();
+            own->setID("tools-menu"_spr);
+            own->setPosition({winSize.width - 70.f, winSize.height / 2.f - 40.f});
             focus->setPosition({0.f, 22.f});
             filter->setPosition({0.f, -22.f});
-            menu->addChild(focus);
-            menu->addChild(filter);
-            this->addChild(menu, 10);
+            own->addChild(focus);
+            own->addChild(filter);
+            this->addChild(own, 10);
         }
         return true;
     }

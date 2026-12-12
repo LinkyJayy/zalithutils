@@ -8,6 +8,8 @@
 #include <cmath>
 #include <functional>
 
+using namespace zu;
+
 namespace {
 
 struct Entry {
@@ -146,10 +148,10 @@ protected:
             ButtonSprite::create("Cancel", "goldFont.fnt", "GJ_button_01.png", 0.8f), [this](auto) { this->onClose(nullptr); }
         );
         menu->addChildAtPosition(cancel, Anchor::Bottom, {-60.f, 25.f});
-        auto apply = CCMenuItemExt::createSpriteExtra(
+        auto applyBtn = CCMenuItemExt::createSpriteExtra(
             ButtonSprite::create("Apply", "goldFont.fnt", "GJ_button_01.png", 0.8f), [this](auto) { this->onApply(); }
         );
-        menu->addChildAtPosition(apply, Anchor::Bottom, {60.f, 25.f});
+        menu->addChildAtPosition(applyBtn, Anchor::Bottom, {60.f, 25.f});
 
         this->refresh();
         return true;
@@ -289,11 +291,8 @@ class $modify(ZUTriggerPopup, SetupTriggerPopup) {
         if (!this->getParent() || m_gameObject || !m_gameObjects || m_gameObjects->count() < 2 || !m_inputNodes) return;
 
         std::vector<std::pair<int, CCTextInputNode*>> inputs;
-        CCDictElement* element = nullptr;
-        CCDICT_FOREACH(m_inputNodes, element) {
-            if (auto input = typeinfo_cast<CCTextInputNode*>(element->getObject())) {
-                inputs.push_back({static_cast<int>(element->getIntKey()), input});
-            }
+        for (auto [key, node] : CCDictionaryExt<int, CCNode*>(m_inputNodes)) {
+            if (auto input = typeinfo_cast<CCTextInputNode*>(node)) inputs.push_back({key, input});
         }
 
         for (auto [tag, input] : inputs) {
@@ -327,7 +326,7 @@ class $modify(ZUTriggerPopup, SetupTriggerPopup) {
         }
 
         Ref<SetupTriggerPopup> self = this;
-        auto popup = MultiEditPopup::create(title, entries, [self, property](auto const& entries, auto const& values) {
+        auto popup = MultiEditPopup::create(title, entries, [self, property](std::vector<Entry> const& entries, std::vector<float> const& values) {
             auto popup = self.data();
             // GD writes to m_gameObject when it is set, so apply one object at a time.
             auto saved = popup->m_gameObject;
@@ -397,7 +396,7 @@ class $modify(ZUSetGroupIDLayer, SetGroupIDLayer) {
         char const* titles[] = {"Edit Z Order", "Edit Editor Layer", "Edit Editor Layer 2"};
 
         Ref<SetGroupIDLayer> self = this;
-        auto popup = MultiEditPopup::create(titles[static_cast<int>(field)], entries, [self, field](auto const& entries, auto const& values) {
+        auto popup = MultiEditPopup::create(titles[static_cast<int>(field)], entries, [self, field](std::vector<Entry> const& entries, std::vector<float> const& values) {
             auto layer = static_cast<ZUSetGroupIDLayer*>(self.data());
             std::vector<float> applied;
             for (size_t i = 0; i < entries.size(); i++) {
