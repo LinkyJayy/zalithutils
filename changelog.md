@@ -1,3 +1,6 @@
+# v1.7.0
+- Object Groups: select every object of a set of types at once. Built-in presets (Spikes, Sawblades, Orbs, Pads, Portals, Coins, Start Positions, Triggers) plus your own groups, which you can create from a selection (with similar objects), edit and delete
+
 # v1.6.1
 - Fixed the Trash list drawing outside its popup (it now shows 4 levels per page) and showing 0 objects
 - BetterEdit D-Pad: the arrow icons now change with the selected movement type

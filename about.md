@@ -37,6 +37,13 @@ Changes GD's own edit tab **D-Pad** (from the mod settings, applied straight awa
 - **Select Filter** selects objects by **scale**, **HSV**, **group ID**, **Z order** and **Z layer**
   (in the whole level or only in the current selection).
 
+## Object Groups
+The **Obj Groups** button opens a list of object groups: sets of object types like *Spikes* or *Orbs*.
+**Select** selects every object of those types in the level (or in the current selection). Built-in
+presets: Spikes, Sawblades, Orbs, Pads, Portals, Coins, Start Positions and Triggers. Make your own
+with **New Group** (from the selected objects, plus all similar objects), then **Edit** or delete it.
+Presets can be **copied** into your own group.
+
 ## Edit mixed values
 With several objects selected, a value box that shows **Num** or **Mixed** (because the objects have
 different values) can be tapped to edit them all at once: **= + − × ÷** with a modifier, an optional

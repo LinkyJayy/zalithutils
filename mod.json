@@ -6,7 +6,7 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.6.1",
+	"version": "v1.7.0",
 	"developer": "Zalith9",
 	"description": "Editor utilities: Onion Skin, Flood Fill, D-Pad, color picker, select filter, multi-edit and more.",
 	"tags": [
