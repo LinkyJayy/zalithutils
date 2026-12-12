@@ -6,6 +6,7 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <set>
 #include <unordered_set>
 
@@ -49,11 +50,31 @@ void saveCustomGroups(std::vector<ObjGroup> const& groups) {
     Mod::get()->setSavedValue(SAVE_KEY, matjson::Value(list));
 }
 
+// Your groups first, then the presets (categories, then name families).
 std::vector<ObjGroup> allGroups() {
     std::vector<ObjGroup> out;
-    for (auto const& p : objectGroupPresets()) out.push_back({p.name, p.ids, true});
     for (auto& g : loadCustomGroups()) out.push_back(std::move(g));
+    for (auto const& p : objectGroupPresets()) out.push_back({p.name, p.ids, true});
+    for (auto const& p : objectFamilyPresets()) out.push_back({p.name, p.ids, true});
     return out;
+}
+
+// The group shown when an object is picked in the build tab: your own groups
+// first, then the closest family (e.g. all sizes of a sawblade), then categories.
+std::optional<ObjGroup> groupForObject(int id) {
+    auto has = [id](std::vector<int> const& ids) {
+        return ids.size() > 1 && std::find(ids.begin(), ids.end(), id) != ids.end();
+    };
+    for (auto& g : loadCustomGroups()) {
+        if (has(g.ids)) return g;
+    }
+    for (auto const& p : objectFamilyPresets()) {
+        if (has(p.ids)) return ObjGroup{p.name, p.ids, true};
+    }
+    for (auto const& p : objectGroupPresets()) {
+        if (has(p.ids)) return ObjGroup{p.name, p.ids, true};
+    }
+    return std::nullopt;
 }
 
 // Every object ID in a preset that contains `id` ("similar objects").
@@ -329,7 +350,6 @@ protected:
         listBackground(m_list);
         auto size = m_list->getContentSize();
         auto groups = allGroups();
-        size_t presetCount = objectGroupPresets().size();
 
         size_t pages = std::max<size_t>(1, (groups.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
         m_page = std::min(m_page, pages - 1);
@@ -378,7 +398,7 @@ protected:
                 copy->setPosition({size.width - 70.f, y});
                 menu->addChild(copy);
             } else {
-                int customIndex = static_cast<int>(i - presetCount);
+                int customIndex = static_cast<int>(i); // your groups come first
                 auto edit = smallButton("Edit", "GJ_button_02.png", [this, g, customIndex] { this->openEditor(g, customIndex); });
                 edit->setPosition({size.width - 80.f, y});
                 menu->addChild(edit);
@@ -473,6 +493,14 @@ public:
 }
 
 class $modify(ZUObjectGroupsUI, EditorUI) {
+    struct Fields {
+        Ref<CCNode> panel;
+        CCMenuItem* panelSource = nullptr; // build button the panel was opened from
+        std::vector<CCMenuItem*> panelButtons;
+        std::optional<ObjGroup> panelGroup;
+        size_t panelPage = 0;
+    };
+
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
         auto btn = CCMenuItemSpriteExtra::create(
@@ -490,10 +518,164 @@ class $modify(ZUObjectGroupsUI, EditorUI) {
             own->addChild(btn);
             this->addChild(own, 10);
         }
+        this->schedule(schedule_selector(ZUObjectGroupsUI::zuCheckPanel), 0.1f);
         return true;
     }
 
     void onZUObjectGroups(CCObject*) {
+        this->zuClosePanel();
         if (auto popup = ObjectGroupsPopup::create(this)) popup->show();
+    }
+
+    // ---------- group panel in the build tab ----------
+
+    void onCreateButton(CCObject* sender) {
+        EditorUI::onCreateButton(sender);
+        auto f = m_fields.self();
+        auto item = typeinfo_cast<CreateMenuItem*>(sender);
+
+        // A button inside the panel: just show which one is picked.
+        if (std::find(f->panelButtons.begin(), f->panelButtons.end(), sender) != f->panelButtons.end()) {
+            this->zuUpdatePanelHighlight();
+            return;
+        }
+        // Tapping the same build button again closes the panel.
+        if (f->panel && f->panelSource == sender) {
+            this->zuClosePanel();
+            return;
+        }
+        this->zuClosePanel();
+        if (!item || !Mod::get()->getSettingValue<bool>("object-group-panel")) return;
+        auto group = groupForObject(item->m_objectID);
+        if (!group) return;
+        f->panelSource = item;
+        f->panelGroup = std::move(group);
+        f->panelPage = 0;
+        this->zuShowPanel();
+    }
+
+    void zuShowPanel() {
+        auto f = m_fields.self();
+        if (f->panel) f->panel->removeFromParent();
+        f->panel = nullptr;
+        f->panelButtons.clear();
+        if (!f->panelGroup || !f->panelSource || !f->panelSource->getParent()) return;
+        auto const& group = *f->panelGroup;
+
+        constexpr int COLS = 6, ROWS = 3;
+        constexpr float CELL = 34.f;
+        size_t perPage = COLS * ROWS;
+        size_t pages = (group.ids.size() + perPage - 1) / perPage;
+        f->panelPage = std::min(f->panelPage, pages - 1);
+        size_t first = f->panelPage * perPage;
+        size_t last = std::min(group.ids.size(), first + perPage);
+        size_t count = last - first;
+        int rows = static_cast<int>((count + COLS - 1) / COLS);
+        int cols = static_cast<int>(std::min<size_t>(count, COLS));
+
+        float width = std::max(cols * CELL + 20.f, 150.f) + (pages > 1 ? 40.f : 0.f);
+        float height = rows * CELL + 34.f;
+
+        auto panel = CCNode::create();
+        panel->setID("object-group-panel"_spr);
+        panel->setContentSize({width, height});
+        panel->setAnchorPoint({0.5f, 0.f});
+
+        auto bg = CCScale9Sprite::create("square02_001.png", {0.f, 0.f, 80.f, 80.f});
+        bg->setColor({0, 0, 0});
+        bg->setOpacity(150);
+        bg->setContentSize({width, height});
+        bg->setPosition({width / 2.f, height / 2.f});
+        panel->addChild(bg);
+
+        auto title = CCLabelBMFont::create(group.name.c_str(), "goldFont.fnt");
+        title->setScale(std::min(0.6f, (width - 30.f) / std::max(1.f, title->getContentSize().width)));
+        title->setPosition({width / 2.f, height - 14.f});
+        panel->addChild(title);
+
+        auto menu = CCMenu::create();
+        menu->ignoreAnchorPointForPosition(false);
+        menu->setAnchorPoint({0.f, 0.f});
+        menu->setContentSize({width, height});
+        menu->setPosition({0.f, 0.f});
+        panel->addChild(menu, 2);
+
+        // Rows are centred, like GD's own button rows.
+        for (size_t i = first; i < last; i++) {
+            size_t slot = i - first;
+            int row = static_cast<int>(slot / COLS);
+            size_t inRow = std::min<size_t>(COLS, count - row * COLS);
+            float rowWidth = inRow * CELL;
+            float x = width / 2.f - rowWidth / 2.f + (slot % COLS + 0.5f) * CELL;
+            float y = height - 30.f - (row + 0.5f) * CELL;
+            auto btn = this->getCreateBtn(group.ids[i], 4);
+            if (!btn) continue;
+            auto size = btn->getContentSize();
+            btn->setScale((CELL - 3.f) / std::max({size.width, size.height, 1.f}));
+            btn->setPosition({x, y});
+            menu->addChild(btn);
+            f->panelButtons.push_back(btn);
+        }
+
+        if (pages > 1) {
+            for (int dir : {-1, 1}) {
+                auto spr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+                spr->setScale(0.35f);
+                spr->setFlipX(dir > 0);
+                Ref<EditorUI> self = this;
+                auto btn = CCMenuItemExt::createSpriteExtra(spr, [self, dir, pages](auto) {
+                    auto ui = static_cast<ZUObjectGroupsUI*>(self.data());
+                    auto f = ui->m_fields.self();
+                    f->panelPage = (f->panelPage + pages + dir) % pages;
+                    ui->zuShowPanel();
+                });
+                btn->setPosition({dir < 0 ? 14.f : width - 14.f, (height - 26.f) / 2.f});
+                menu->addChild(btn);
+            }
+        }
+
+        // Above the button it was opened from, kept on screen.
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto src = f->panelSource;
+        auto world = src->getParent()->convertToWorldSpace(src->getPosition());
+        float toolbar = (m_toolbarHeight > 0.f && m_toolbarHeight < 250.f) ? m_toolbarHeight : 90.f;
+        float x = std::clamp(world.x, width / 2.f + 4.f, winSize.width - width / 2.f - 4.f);
+        panel->setPosition({x, std::max(world.y + 22.f, toolbar - 10.f)});
+        this->addChild(panel, 200);
+        f->panel = panel;
+        handleTouchPriority(this);
+        this->zuUpdatePanelHighlight();
+    }
+
+    // The picked object is shown darker, like GD's build buttons.
+    void zuUpdatePanelHighlight() {
+        for (auto btn : m_fields->panelButtons) {
+            auto item = typeinfo_cast<CreateMenuItem*>(btn);
+            if (!item) continue;
+            bool picked = item->m_objectID == m_selectedObjectIndex;
+            if (auto image = typeinfo_cast<CCSprite*>(item->getNormalImage())) {
+                image->setColor(picked ? ccColor3B{127, 127, 127} : ccColor3B{255, 255, 255});
+            }
+        }
+    }
+
+    void zuClosePanel() {
+        auto f = m_fields.self();
+        if (f->panel) f->panel->removeFromParent();
+        f->panel = nullptr;
+        f->panelSource = nullptr;
+        f->panelButtons.clear();
+        f->panelGroup.reset();
+    }
+
+    // Close it when leaving the build tab, switching category or hiding the UI.
+    void zuCheckPanel(float) {
+        auto f = m_fields.self();
+        if (!f->panel) return;
+        bool sourceShown = f->panelSource && f->panelSource->getParent();
+        for (CCNode* n = f->panelSource; sourceShown && n; n = n->getParent()) {
+            if (!n->isVisible()) sourceShown = false;
+        }
+        if (m_selectedMode != 2 || !sourceShown) this->zuClosePanel();
     }
 };

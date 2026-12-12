@@ -38,6 +38,10 @@ Changes GD's own edit tab **D-Pad** (from the mod settings, applied straight awa
   (in the whole level or only in the current selection).
 
 ## Object Groups
+In the **build tab**, picking an object shows a panel with every object in its group (for example all
+sizes of a sawblade, or your own *Cross Blocks* group), so you can pick a variant. Tap the same build
+button again to close it.
+
 The **Obj Groups** button opens a list of object groups: sets of object types like *Spikes* or *Orbs*.
 **Select** selects every object of those types in the level (or in the current selection). Built-in
 presets: Spikes, Sawblades, Orbs, Pads, Portals, Coins, Start Positions and Triggers. Make your own

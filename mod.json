@@ -6,7 +6,7 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.7.0",
+	"version": "v1.8.0",
 	"developer": "Zalith9",
 	"description": "Editor utilities: Onion Skin, Flood Fill, D-Pad, color picker, select filter, multi-edit and more.",
 	"tags": [
@@ -104,6 +104,12 @@
 			"default": 30,
 			"min": 0,
 			"max": 365
+		},
+		"object-group-panel": {
+			"type": "bool",
+			"name": "Object Group Panel",
+			"description": "Picking an object in the <cy>build tab</c> shows a panel with all the objects in its group (e.g. every size of a sawblade), so you can pick a variant.",
+			"default": true
 		}
 	}
 }

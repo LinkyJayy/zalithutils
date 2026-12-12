@@ -1,3 +1,8 @@
+# v1.8.0
+- Object Groups now work in the build tab: pick an object and a panel shows every object in its group (like all sizes of a sawblade), so you can pick a variant
+- Hundreds of new built-in groups made from GD's object names (objects that only differ by size or number)
+- Your own groups come first in the list and take priority in the build tab
+
 # v1.7.0
 - Object Groups: select every object of a set of types at once. Built-in presets (Spikes, Sawblades, Orbs, Pads, Portals, Coins, Start Positions, Triggers) plus your own groups, which you can create from a selection (with similar objects), edit and delete
 
