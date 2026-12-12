@@ -63,7 +63,10 @@ protected:
     Rounding m_rounding = Rounding::None;
     float m_modifier = 0.f;
     float m_increment = 0.f;
-    std::vector<CCLabelBMFont*> m_rowLabels;
+    std::vector<std::pair<size_t, CCLabelBMFont*>> m_rowLabels; // entry index, label (current page)
+    CCNode* m_listHolder = nullptr;
+    size_t m_page = 0;
+    static constexpr size_t ROWS_PER_PAGE = 4;
     std::vector<ButtonSprite*> m_opSprites;
     std::vector<ButtonSprite*> m_roundSprites;
     TextInput* m_modifierInput = nullptr;
@@ -83,34 +86,11 @@ protected:
         listBg->setContentSize(listSize + CCSize{6.f, 6.f});
         m_mainLayer->addChildAtPosition(listBg, Anchor::Center, {0.f, 55.f});
 
-        auto scroll = ScrollLayer::create(listSize);
-        m_mainLayer->addChildAtPosition(scroll, Anchor::Center, {-listSize.width / 2.f, 55.f - listSize.height / 2.f}, false);
-        float rowH = 30.f;
-        float contentH = std::max(listSize.height, rowH * m_entries.size());
-        scroll->m_contentLayer->setContentSize({listSize.width, contentH});
-        for (size_t i = 0; i < m_entries.size(); i++) {
-            float y = contentH - rowH * (i + 0.5f);
-            auto obj = m_entries[i].object.data();
-            if (auto icon = GameObject::createWithKey(obj->m_objectID)) {
-                auto size = icon->getContentSize();
-                icon->setScale(18.f / std::max({size.width, size.height, 1.f}));
-                icon->setPosition({22.f, y});
-                scroll->m_contentLayer->addChild(icon);
-            }
-            auto name = objectName(obj);
-            auto nameLabel = CCLabelBMFont::create(name ? name : fmt::format("ID {}", obj->m_objectID).c_str(), "goldFont.fnt");
-            nameLabel->setScale(0.4f);
-            nameLabel->setAnchorPoint({0.f, 0.5f});
-            nameLabel->setPosition({38.f, y});
-            scroll->m_contentLayer->addChild(nameLabel);
-
-            auto row = CCLabelBMFont::create("", "bigFont.fnt");
-            row->setAnchorPoint({1.f, 0.5f});
-            row->setPosition({listSize.width - 10.f, y});
-            scroll->m_contentLayer->addChild(row);
-            m_rowLabels.push_back(row);
-        }
-        scroll->scrollToTop();
+        m_listHolder = CCNode::create();
+        m_listHolder->setContentSize(listSize);
+        m_listHolder->setAnchorPoint({0.5f, 0.5f});
+        m_mainLayer->addChildAtPosition(m_listHolder, Anchor::Center, {0.f, 55.f});
+        this->buildPage();
 
         // ---- operators ----
         auto menu = CCMenu::create();
@@ -206,17 +186,77 @@ protected:
         return out;
     }
 
+    // Rows for the current page (4 at a time, with arrows to flip pages).
+    void buildPage() {
+        m_listHolder->removeAllChildren();
+        m_rowLabels.clear();
+        auto size = m_listHolder->getContentSize();
+        size_t pages = std::max<size_t>(1, (m_entries.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
+        m_page = std::min(m_page, pages - 1);
+        size_t first = m_page * ROWS_PER_PAGE;
+        size_t last = std::min(m_entries.size(), first + ROWS_PER_PAGE);
+        float rowH = size.height / ROWS_PER_PAGE;
+
+        for (size_t i = first; i < last; i++) {
+            float y = size.height - rowH * ((i - first) + 0.5f);
+            auto obj = m_entries[i].object.data();
+            if (auto icon = GameObject::createWithKey(obj->m_objectID)) {
+                auto iconSize = icon->getContentSize();
+                icon->setScale(18.f / std::max({iconSize.width, iconSize.height, 1.f}));
+                icon->setPosition({22.f, y});
+                m_listHolder->addChild(icon);
+            }
+            auto name = objectName(obj);
+            auto nameLabel = CCLabelBMFont::create(name ? name : fmt::format("ID {}", obj->m_objectID).c_str(), "goldFont.fnt");
+            nameLabel->setScale(0.4f);
+            nameLabel->setAnchorPoint({0.f, 0.5f});
+            nameLabel->setPosition({38.f, y});
+            m_listHolder->addChild(nameLabel);
+
+            auto row = CCLabelBMFont::create("", "bigFont.fnt");
+            row->setAnchorPoint({1.f, 0.5f});
+            row->setPosition({size.width - 10.f, y});
+            m_listHolder->addChild(row);
+            m_rowLabels.push_back({i, row});
+        }
+
+        if (pages > 1) {
+            auto menu = CCMenu::create();
+            menu->ignoreAnchorPointForPosition(false);
+            menu->setAnchorPoint({0.f, 0.f});
+            menu->setContentSize(size);
+            menu->setPosition({0.f, 0.f});
+            m_listHolder->addChild(menu, 5);
+            for (int dir : {-1, 1}) {
+                auto spr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+                spr->setScale(0.4f);
+                spr->setFlipX(dir > 0);
+                auto btn = CCMenuItemExt::createSpriteExtra(spr, [this, dir, pages](auto) {
+                    m_page = (m_page + pages + dir) % pages;
+                    this->buildPage();
+                    this->refresh();
+                });
+                btn->setPosition({dir < 0 ? -12.f : size.width + 12.f, size.height / 2.f});
+                menu->addChild(btn);
+            }
+            auto pageLabel = CCLabelBMFont::create(fmt::format("{}/{}", m_page + 1, pages).c_str(), "goldFont.fnt");
+            pageLabel->setScale(0.35f);
+            pageLabel->setPosition({size.width / 2.f, -8.f});
+            m_listHolder->addChild(pageLabel);
+        }
+    }
+
     void refresh() {
         char const* sym[] = {"=", "+", "-", "x", "/"};
-        for (size_t i = 0; i < m_rowLabels.size(); i++) {
+        for (auto [i, label] : m_rowLabels) {
             auto old = formatValue(m_entries[i].value, 3);
             auto result = fmt::format("{:.3f}", this->compute(i));
             std::string text = m_op == Op::Set
                 ? fmt::format("{}  ->  {}", old, result)
                 : fmt::format("{}  {}  {}  =  {}", old, sym[static_cast<int>(m_op)], formatValue(m_modifier, 3), result);
-            m_rowLabels[i]->setString(text.c_str());
-            float w = std::max(1.f, m_rowLabels[i]->getContentSize().width);
-            m_rowLabels[i]->setScale(std::min(0.45f, 250.f / w));
+            label->setString(text.c_str());
+            float w = std::max(1.f, label->getContentSize().width);
+            label->setScale(std::min(0.45f, 250.f / w));
         }
         for (size_t i = 0; i < m_opSprites.size(); i++) {
             m_opSprites[i]->updateBGImage(static_cast<int>(i) == static_cast<int>(m_op) ? "GJ_button_02.png" : "GJ_button_04.png");

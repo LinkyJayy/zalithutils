@@ -58,6 +58,16 @@ void removeItem(TrashItem const& item) {
     (void)asp::fs::removeFile(item.path);
 }
 
+// Local levels don't always have their object count filled in, so count them.
+int64_t countObjects(GJGameLevel* level) {
+    int64_t count = level->m_objectCount.value();
+    if (count > 0 || level->m_levelString.empty()) return count;
+    auto data = ZipUtils::decompressString(level->m_levelString, false, 0);
+    if (data.empty()) return 0;
+    count = std::count(data.begin(), data.end(), ';');
+    return std::max<int64_t>(count - 1, 0); // the first entry is the level's settings
+}
+
 bool moveToTrash(GJGameLevel* level) {
     auto dict = new DS_Dictionary();
     level->encodeWithCoder(dict);
@@ -71,7 +81,7 @@ bool moveToTrash(GJGameLevel* level) {
     auto json = matjson::makeObject({
         {"name", std::string(level->m_levelName)},
         {"deleted", now},
-        {"objects", static_cast<int64_t>(level->m_objectCount.value())},
+        {"objects", countObjects(level)},
         {"data", data},
     });
     return geode::utils::file::writeStringSafe(trashDir() / fmt::format("{}.json", id), json.dump(matjson::NO_INDENTATION)).isOk();
@@ -156,6 +166,9 @@ protected:
         return true;
     }
 
+    static constexpr size_t ROWS_PER_PAGE = 4;
+    size_t m_page = 0;
+
     void rebuild() {
         m_listHolder->removeAllChildren();
         auto items = loadTrash();
@@ -181,33 +194,37 @@ protected:
             return;
         }
 
-        auto scroll = ScrollLayer::create(size);
-        m_listHolder->addChild(scroll);
-        float rowH = 38.f;
-        float contentH = std::max(size.height, rowH * items.size());
-        scroll->m_contentLayer->setContentSize({size.width, contentH});
+        size_t pages = (items.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE;
+        m_page = std::min(m_page, pages - 1);
+        size_t first = m_page * ROWS_PER_PAGE;
+        size_t last = std::min(items.size(), first + ROWS_PER_PAGE);
 
-        for (size_t i = 0; i < items.size(); i++) {
+        auto menu = CCMenu::create();
+        menu->ignoreAnchorPointForPosition(false);
+        menu->setAnchorPoint({0.f, 0.f});
+        menu->setContentSize(size);
+        menu->setPosition({0.f, 0.f});
+        m_listHolder->addChild(menu, 5);
+
+        float rowH = size.height / ROWS_PER_PAGE;
+        for (size_t i = first; i < last; i++) {
             auto const& item = items[i];
-            float y = contentH - rowH * (i + 0.5f);
+            float y = size.height - rowH * ((i - first) + 0.5f);
 
             auto name = CCLabelBMFont::create(item.name.c_str(), "bigFont.fnt");
             name->setAnchorPoint({0.f, 0.5f});
-            name->setScale(std::min(0.5f, 180.f / std::max(1.f, name->getContentSize().width)));
-            name->setPosition({10.f, y + 7.f});
-            scroll->m_contentLayer->addChild(name);
+            name->setScale(std::min(0.5f, 170.f / std::max(1.f, name->getContentSize().width)));
+            name->setPosition({12.f, y + 7.f});
+            m_listHolder->addChild(name, 2);
 
-            auto info = CCLabelBMFont::create(
-                fmt::format("{} objects  -  deleted {}", item.objects, timeAgo(item.deleted)).c_str(), "goldFont.fnt"
-            );
+            auto infoText = item.objects > 0
+                ? fmt::format("{} objects  -  deleted {}", item.objects, timeAgo(item.deleted))
+                : fmt::format("deleted {}", timeAgo(item.deleted));
+            auto info = CCLabelBMFont::create(infoText.c_str(), "goldFont.fnt");
             info->setAnchorPoint({0.f, 0.5f});
             info->setScale(0.35f);
-            info->setPosition({10.f, y - 9.f});
-            scroll->m_contentLayer->addChild(info);
-
-            auto menu = CCMenu::create();
-            menu->setPosition({0.f, 0.f});
-            scroll->m_contentLayer->addChild(menu);
+            info->setPosition({12.f, y - 9.f});
+            m_listHolder->addChild(info, 2);
 
             auto restoreSpr = ButtonSprite::create("Restore", "goldFont.fnt", "GJ_button_01.png", 0.6f);
             restoreSpr->setScale(0.75f);
@@ -237,13 +254,31 @@ protected:
             del->setPosition({size.width - 38.f, y});
             menu->addChild(del);
 
-            if (i + 1 < items.size()) {
+            if (i + 1 < last) {
                 auto line = CCLayerColor::create({0, 0, 0, 60}, size.width - 16.f, 1.f);
                 line->setPosition({8.f, y - rowH / 2.f});
-                scroll->m_contentLayer->addChild(line);
+                m_listHolder->addChild(line, 1);
             }
         }
-        scroll->scrollToTop();
+
+        // Page arrows (only when there's more than one page)
+        if (pages > 1) {
+            for (int dir : {-1, 1}) {
+                auto spr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+                spr->setScale(0.45f);
+                spr->setFlipX(dir > 0);
+                auto btn = CCMenuItemExt::createSpriteExtra(spr, [this, dir, pages](auto) {
+                    m_page = (m_page + pages + dir) % pages;
+                    this->rebuild();
+                });
+                btn->setPosition({dir < 0 ? -12.f : size.width + 12.f, size.height / 2.f});
+                menu->addChild(btn);
+            }
+            auto pageLabel = CCLabelBMFont::create(fmt::format("{}/{}", m_page + 1, pages).c_str(), "goldFont.fnt");
+            pageLabel->setScale(0.4f);
+            pageLabel->setPosition({size.width / 2.f, -10.f});
+            m_listHolder->addChild(pageLabel, 2);
+        }
     }
 
     void onEmpty() {

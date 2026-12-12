@@ -19,21 +19,33 @@ constexpr char const* STYLE_DEFAULT = "Default";
 constexpr char const* STYLE_BE_DPAD = "BetterEdit D-Pad";
 constexpr char const* STYLE_BE_MENU = "BetterEdit Move Menu";
 
-// Extra move commands (same values BetterEdit uses, so the two agree).
-constexpr int CMD_QUARTER = 0x400;
-constexpr int CMD_EIGHTH = 0x404;
-constexpr int CMD_UNIT = 0x408;
+// GD 2.2's own move commands (left; right/up/down follow).
+constexpr int CMD_QUARTER = 21;
+constexpr int CMD_EIGHTH = 29;
+constexpr int CMD_CUSTOM = 33; // the D-pad's custom step
 
-// GD's classic move button icons, by D-pad arrow tag (EditCommand Left/Right/Up/Down = 5..8).
-char const* classicFrame(int tag) {
-    switch (tag) {
-        case 5: return "edit_leftBtn2_001.png";
-        case 6: return "edit_rightBtn2_001.png";
-        case 7: return "edit_upBtn2_001.png";
-        case 8: return "edit_downBtn2_001.png";
-        default: return nullptr;
-    }
-}
+// How GD's D-pad draws each of its 9 movement types (step buttons 0..8).
+struct StepLook {
+    char const* suffix; // edit_<dir>Btn<suffix>_001.png
+    float scale;
+    ccColor3B color;
+};
+constexpr ccColor3B WHITE = {255, 255, 255};
+constexpr ccColor3B YELLOW = {255, 226, 74};
+constexpr ccColor3B PINK = {255, 130, 220};
+constexpr StepLook STEP_LOOKS[9] = {
+    {"3", 1.f, WHITE},   // 5 blocks
+    {"2", 1.f, WHITE},   // 1 block
+    {"", 1.f, PINK},     // custom
+    {"5", 1.f, WHITE},   // 1/2
+    {"5", 0.8f, WHITE},  // 1/4
+    {"5", 0.7f, WHITE},  // 1/8
+    {"", 1.f, YELLOW},   // 2 units
+    {"", 0.75f, YELLOW}, // 0.5 units
+    {"", 0.5f, YELLOW},  // 0.1 units
+};
+// GD's D-pad arrows are created in this order.
+constexpr char const* ARROW_DIRS[4] = {"left", "right", "up", "down"};
 
 // One group of the move menu: four buttons (left, right, up, down).
 struct MoveGroupDef {
@@ -52,7 +64,7 @@ constexpr MoveGroupDef MOVE_GROUPS[] = {
     {"5", 17,          "1/2",   1.f},  // half
     {"5", CMD_QUARTER, "1/4",   1.f},
     {"5", CMD_EIGHTH,  "1/8",   1.f},
-    {"",  CMD_UNIT,    "Pixel", 1.f},
+    {"",  CMD_CUSTOM,  "Custom", 1.f}, // GD 2.2's custom move step
 };
 constexpr size_t GROUPS_PER_PAGE = 4;
 
@@ -139,6 +151,7 @@ class $modify(ZUDPadUI, EditorUI) {
         float scale = 1.f;
         float baseScale = 1.f;
         float rotation = 0.f;
+        float target = 0.f; // on-screen size of GD's arrow
     };
 
     // Where a borrowed edit button came from, so it can be put back.
@@ -189,20 +202,10 @@ class $modify(ZUDPadUI, EditorUI) {
         m_fields->uiShown = show;
     }
 
-    // BetterEdit's extra steps: 1/4 and 1/8 of the grid, and 0.1 units.
-    CCPoint moveForCommand(EditCommand command) {
-        int value = static_cast<int>(command);
-        if (value >= CMD_QUARTER && value < CMD_UNIT + 4) {
-            float grid = m_gridSize > 0.f ? m_gridSize : 30.f;
-            float step = value >= CMD_UNIT ? 0.1f : (value >= CMD_EIGHTH ? grid / 8.f : grid / 4.f);
-            switch (value & 3) {
-                case 0: return {-step, 0.f};
-                case 1: return {step, 0.f};
-                case 2: return {0.f, step};
-                default: return {0.f, -step};
-            }
-        }
-        return EditorUI::moveForCommand(command);
+    // The BetterEdit D-pad's icons follow the selected movement type.
+    void setDpadStep(int step) {
+        EditorUI::setDpadStep(step);
+        if (m_fields->betterEdit) this->applyBetterEditArrows();
     }
 
     // Wait a frame so GD and Node IDs have finished laying the edit tab out.
@@ -249,6 +252,8 @@ class $modify(ZUDPadUI, EditorUI) {
                     state.scale = btn->getScale();
                     state.baseScale = btn->m_baseScale;
                     state.rotation = btn->getRotation();
+                    auto size = btn->getContentSize();
+                    state.target = std::max(size.width, size.height) * state.scale;
                 }
                 f->arrows.push_back(state);
             }
@@ -272,27 +277,31 @@ class $modify(ZUDPadUI, EditorUI) {
 
     void applyBetterEditArrows() {
         auto cache = CCSpriteFrameCache::sharedSpriteFrameCache();
-        for (auto& state : m_fields->arrows) {
+        auto const& look = STEP_LOOKS[std::clamp(m_dpadStep, 0, 8)];
+        auto& arrows = m_fields->arrows;
+        for (size_t i = 0; i < arrows.size() && i < 4; i++) {
+            auto& state = arrows[i];
             auto btn = state.button.data();
             if (!btn) continue;
-            auto frame = classicFrame(btn->getTag());
-            if (!frame || !cache->spriteFrameByName(frame)) continue;
+            auto frame = fmt::format("edit_{}Btn{}_001.png", ARROW_DIRS[i], look.suffix);
+            if (!cache->spriteFrameByName(frame.c_str())) continue;
 
-            auto size = btn->getContentSize();
-            float target = std::max(size.width, size.height) * state.scale;
-
-            auto tmp = this->getSpriteButton(frame, menu_selector(ZUDPadUI::onZUNoop), nullptr, 0.9f);
+            auto tmp = this->getSpriteButton(frame.c_str(), menu_selector(ZUDPadUI::onZUNoop), nullptr, 0.9f);
             auto image = tmp ? typeinfo_cast<CCSprite*>(tmp->getNormalImage()) : nullptr;
             if (!image) continue;
             Ref<CCSprite> keep = image;
             image->removeFromParentAndCleanup(false);
+            if (auto bs = typeinfo_cast<ButtonSprite*>(image); bs && bs->m_subSprite) {
+                bs->m_subSprite->setScale(bs->m_subSprite->getScale() * look.scale);
+                bs->m_subSprite->setColor(look.color);
+            }
 
             btn->setRotation(0.f);
             btn->setSprite(image);
             auto newSize = btn->getContentSize();
             float newMax = std::max(newSize.width, newSize.height);
-            if (newMax > 0.f && target > 0.f) {
-                float k = target * 0.97f / newMax;
+            if (newMax > 0.f && state.target > 0.f) {
+                float k = state.target * 0.97f / newMax;
                 btn->setScale(k);
                 btn->m_baseScale = k;
             }

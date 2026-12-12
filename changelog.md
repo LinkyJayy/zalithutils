@@ -1,3 +1,9 @@
+# v1.6.1
+- Fixed the Trash list drawing outside its popup (it now shows 4 levels per page) and showing 0 objects
+- BetterEdit D-Pad: the arrow icons now change with the selected movement type
+- BetterEdit Move Menu: the Pixel group is replaced by GD's Custom move step
+- Multi-edit popup lists now show 4 objects per page
+
 # v1.6.0
 - Level Trash: deleted levels go to a Trash (button in My Levels) where they can be restored or deleted for good, and are emptied after 30 days (configurable)
 

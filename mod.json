@@ -6,7 +6,7 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.6.0",
+	"version": "v1.6.1",
 	"developer": "Zalith9",
 	"description": "Editor utilities: Onion Skin, Flood Fill, D-Pad, color picker, select filter, multi-edit and more.",
 	"tags": [
@@ -71,7 +71,7 @@
 		"dpad-style": {
 			"type": "string",
 			"name": "Edit Tab Style",
-			"description": "How the editor's edit tab moves objects.\n<cg>Default</c>: GD's D-Pad.\n<cg>BetterEdit D-Pad</c>: GD's D-Pad with the classic blue move buttons as arrows.\n<cg>BetterEdit Move Menu</c>: BetterEdit's whole move menu: every move size (small, normal, big, tiny, 1/2, 1/4, 1/8, pixel) as a little D-Pad, 4 per page, with the other edit buttons underneath.",
+			"description": "How the editor's edit tab moves objects.\n<cg>Default</c>: GD's D-Pad.\n<cg>BetterEdit D-Pad</c>: GD's D-Pad with the classic blue move buttons as arrows.\n<cg>BetterEdit Move Menu</c>: BetterEdit's whole move menu: every move size (small, normal, big, tiny, 1/2, 1/4, 1/8, custom) as a little D-Pad, 4 per page, with the other edit buttons underneath.",
 			"default": "Default",
 			"one-of": [
 				"Default",
