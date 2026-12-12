@@ -1,3 +1,10 @@
+# v1.5.0
+- New logo
+- Edit Rotate Action shows a spinning preview of the object being edited
+- Focus button: moves the camera to the selected objects
+- Select Filter button: select objects by scale, HSV, group ID, Z order and Z layer
+- Tap a mixed value ("Num" / "Mixed") in trigger popups or Edit Group to edit every selected object's value at once
+
 # v1.4.0
 - Onion Skin can now play an animated preview of the move, rotate and scale triggers on the selected objects (durations and easing included)
 - New Onion Skin Mode setting: Ghosts + Animation, Ghosts, or Animation
