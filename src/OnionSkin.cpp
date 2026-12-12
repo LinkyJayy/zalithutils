@@ -59,7 +59,22 @@ bool OnionResult::sameAs(OnionResult const& o) const {
             if (!approxEq(paths[i][j].x, o.paths[i][j].x) || !approxEq(paths[i][j].y, o.paths[i][j].y)) return false;
         }
     }
+    if (signature.size() != o.signature.size()) return false;
+    for (size_t i = 0; i < signature.size(); i++) {
+        if (!approxEq(signature[i], o.signature[i])) return false;
+    }
     return true;
+}
+
+namespace {
+
+// When a trigger fires, in seconds (from its X position, using the level's speed changes).
+float triggerTime(LevelEditorLayer* editor, EffectGameObject* t) {
+    float time = editor->timeForPos(t->getPosition(), 0, 0, false, 0);
+    if (!std::isfinite(time) || time < 0.f) time = t->getPositionX() / 311.58f;
+    return time;
+}
+
 }
 
 OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
@@ -127,9 +142,25 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
         CCPoint startPos = s.pos;
         std::vector<State> steps;
 
+        AnimTrack track;
+        track.objectID = obj->m_objectID;
+        track.pos = s.pos;
+        track.rotX = s.rotX;
+        track.rotY = s.rotY;
+        track.scaleX = s.scaleX;
+        track.scaleY = s.scaleY;
+        track.flipX = obj->isFlipX();
+        track.flipY = obj->isFlipY();
+        float chainEnd = 0.f; // spawn / touch triggered triggers run after the previous one
+
         for (auto t : triggers) {
             if (!mine.contains(t->m_targetGroupID)) continue;
             State next = s;
+            AnimStep anim;
+            anim.duration = std::max(0.f, t->m_duration);
+            anim.easing = static_cast<int>(t->m_easingType);
+            anim.easingRate = t->m_easingRate;
+            anim.start = (t->m_isSpawnTriggered || t->m_isTouchTriggered) ? chainEnd : triggerTime(editor, t);
 
             if (t->m_objectID == MOVE_TRIGGER) {
                 CCPoint offset = t->m_moveOffset;
@@ -147,13 +178,20 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
                     if (t->m_moveTargetMode == MoveTargetType::YOnly) offset.x = 0.f;
                 }
                 next.pos = s.pos + offset;
+                anim.kind = AnimStep::Kind::Move;
+                anim.offset = offset;
             }
             else if (t->m_objectID == ROTATE_TRIGGER) {
                 // Aim / follow modes depend on the game state, so they can't be previewed.
                 if (t->m_useMoveTarget) continue;
                 float degrees = t->m_rotationDegrees + 360.f * t->m_times360;
+                anim.kind = AnimStep::Kind::Rotate;
+                anim.degrees = degrees;
+                anim.lockRotation = t->m_lockObjectRotation;
                 if (auto center = pointOf(t->m_centerGroupID)) {
                     next.pos = rotateAround(s.pos, center->getPosition(), degrees);
+                    anim.hasPivot = true;
+                    anim.pivot = center->getPosition();
                 }
                 if (!t->m_lockObjectRotation) {
                     next.rotX += degrees;
@@ -166,9 +204,15 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
                 float sx = scale->m_objectScaleX, sy = scale->m_objectScaleY;
                 if (scale->m_divideX && sx != 0.f) sx = 1.f / sx;
                 if (scale->m_divideY && sy != 0.f) sy = 1.f / sy;
+                anim.kind = AnimStep::Kind::Scale;
+                anim.scaleX = sx;
+                anim.scaleY = sy;
+                anim.onlyMove = scale->m_onlyMove;
                 if (auto center = pointOf(t->m_centerGroupID)) {
                     CCPoint pivot = center->getPosition();
                     next.pos = CCPoint{pivot.x + (s.pos.x - pivot.x) * sx, pivot.y + (s.pos.y - pivot.y) * sy};
+                    anim.hasPivot = true;
+                    anim.pivot = pivot;
                 }
                 if (!scale->m_onlyMove) {
                     next.scaleX *= sx;
@@ -181,7 +225,11 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
                 !approxEq(std::fmod(next.rotY - s.rotY, 360.f), 0.f) ||
                 !approxEq(next.scaleX, s.scaleX) || !approxEq(next.scaleY, s.scaleY);
             s = next;
-            if (changed) steps.push_back(s);
+            if (changed) {
+                steps.push_back(s);
+                chainEnd = anim.start + anim.duration;
+                track.steps.push_back(anim);
+            }
             if ((int)steps.size() >= maxSteps) break;
         }
 
@@ -205,6 +253,26 @@ OnionResult computeOnionSkin(LevelEditorLayer* editor, CCArray* objects) {
             path.push_back(g.pos);
         }
         result.paths.push_back(std::move(path));
+
+        // Start the animation when this object's first trigger fires.
+        if (!track.steps.empty()) {
+            float first = track.steps.front().start;
+            for (auto const& a : track.steps) first = std::min(first, a.start);
+            for (auto& a : track.steps) {
+                a.start -= first;
+                result.animLength = std::max(result.animLength, a.start + a.duration);
+                for (float v : {a.start, a.duration, (float)a.easing, a.easingRate, a.offset.x, a.offset.y,
+                                a.degrees, a.pivot.x, a.pivot.y, a.scaleX, a.scaleY}) {
+                    result.signature.push_back(v);
+                }
+            }
+            for (float v : {(float)track.objectID, track.pos.x, track.pos.y, track.rotX, track.rotY, track.scaleX, track.scaleY}) {
+                result.signature.push_back(v);
+            }
+            // keep steps in the order they start
+            std::stable_sort(track.steps.begin(), track.steps.end(), [](auto const& a, auto const& b) { return a.start < b.start; });
+            result.tracks.push_back(std::move(track));
+        }
         if (result.ghosts.size() >= MAX_TOTAL_GHOSTS) break;
     }
     return result;
@@ -226,42 +294,187 @@ void tintRecursive(CCNode* node, GLubyte opacity, ccColor3B color) {
 
 }
 
+constexpr int ANIM_TAG = 7700;
+
 void drawOnionSkin(CCNode* container, OnionResult const& result) {
     if (!container) return;
     container->removeAllChildren();
-    if (result.ghosts.empty()) return;
+
+    auto mode = Mod::get()->getSettingValue<std::string>("onion-mode");
+    bool showGhosts = mode != "Animation";
+    bool showAnimation = mode != "Ghosts";
 
     auto tint = Mod::get()->getSettingValue<ccColor3B>("onion-color");
     ccColor4F lineColor = {tint.r / 255.f, tint.g / 255.f, tint.b / 255.f, 0.55f};
 
-    // Motion paths underneath the ghosts.
-    auto draw = CCDrawNode::create();
-    for (auto const& path : result.paths) {
-        for (size_t i = 1; i < path.size(); i++) {
-            draw->drawSegment(path[i - 1], path[i], 1.f, lineColor);
+    if (showGhosts) {
+        // Motion paths underneath the ghosts.
+        auto draw = CCDrawNode::create();
+        for (auto const& path : result.paths) {
+            for (size_t i = 1; i < path.size(); i++) {
+                draw->drawSegment(path[i - 1], path[i], 1.f, lineColor);
+            }
+            for (size_t i = 1; i < path.size(); i++) {
+                draw->drawDot(path[i], 2.5f, lineColor);
+            }
         }
-        for (size_t i = 1; i < path.size(); i++) {
-            draw->drawDot(path[i], 2.5f, lineColor);
+        container->addChild(draw, 0);
+
+        for (auto const& g : result.ghosts) {
+            auto ghost = GameObject::createWithKey(g.objectID);
+            if (!ghost) continue;
+            ghost->setPosition(g.pos);
+            ghost->setRotationX(g.rotX);
+            ghost->setRotationY(g.rotY);
+            ghost->setScaleX(g.scaleX);
+            ghost->setScaleY(g.scaleY);
+            if (g.flipX) ghost->setFlipX(true);
+            if (g.flipY) ghost->setFlipY(true);
+
+            // Earlier steps are stronger, later ones fade out (classic onion skin).
+            float t = g.steps > 1 ? float(g.step - 1) / float(g.steps - 1) : 0.f;
+            auto opacity = static_cast<GLubyte>(150.f - 80.f * t);
+            tintRecursive(ghost, opacity, tint);
+            container->addChild(ghost, 1);
         }
     }
-    container->addChild(draw, 0);
 
-    for (auto const& g : result.ghosts) {
-        auto ghost = GameObject::createWithKey(g.objectID);
-        if (!ghost) continue;
-        ghost->setPosition(g.pos);
-        ghost->setRotationX(g.rotX);
-        ghost->setRotationY(g.rotY);
-        ghost->setScaleX(g.scaleX);
-        ghost->setScaleY(g.scaleY);
-        if (g.flipX) ghost->setFlipX(true);
-        if (g.flipY) ghost->setFlipY(true);
+    if (showAnimation) {
+        // One animated copy per object, drawn above the ghosts.
+        for (size_t i = 0; i < result.tracks.size(); i++) {
+            auto const& track = result.tracks[i];
+            auto obj = GameObject::createWithKey(track.objectID);
+            if (!obj) continue;
+            if (track.flipX) obj->setFlipX(true);
+            if (track.flipY) obj->setFlipY(true);
+            tintRecursive(obj, 220, {255, 255, 255});
+            obj->setTag(ANIM_TAG + static_cast<int>(i));
+            container->addChild(obj, 2);
+        }
+        animateOnionSkin(container, result, 0.f);
+    }
+}
 
-        // Earlier steps are stronger, later ones fade out (classic onion skin).
-        float t = g.steps > 1 ? float(g.step - 1) / float(g.steps - 1) : 0.f;
-        auto opacity = static_cast<GLubyte>(150.f - 80.f * t);
-        tintRecursive(ghost, opacity, tint);
-        container->addChild(ghost, 1);
+namespace {
+
+constexpr float PI = 3.14159265f;
+
+float bounceOut(float t) {
+    if (t < 1.f / 2.75f) return 7.5625f * t * t;
+    if (t < 2.f / 2.75f) { t -= 1.5f / 2.75f; return 7.5625f * t * t + 0.75f; }
+    if (t < 2.5f / 2.75f) { t -= 2.25f / 2.75f; return 7.5625f * t * t + 0.9375f; }
+    t -= 2.625f / 2.75f;
+    return 7.5625f * t * t + 0.984375f;
+}
+
+// GD's easing curves (the cocos2d actions it uses), with the trigger's rate.
+float ease(int type, float rate, float t) {
+    t = std::clamp(t, 0.f, 1.f);
+    if (rate <= 0.f) rate = 1.f;
+    switch (static_cast<EasingType>(type)) {
+        case EasingType::EaseInOut:
+            t *= 2.f;
+            return t < 1.f ? 0.5f * std::pow(t, rate) : 1.f - 0.5f * std::pow(2.f - t, rate);
+        case EasingType::EaseIn: return std::pow(t, rate);
+        case EasingType::EaseOut: return std::pow(t, 1.f / rate);
+        case EasingType::ElasticIn: {
+            if (t == 0.f || t == 1.f) return t;
+            float period = rate, s = period / 4.f;
+            t -= 1.f;
+            return -std::pow(2.f, 10.f * t) * std::sin((t - s) * PI * 2.f / period);
+        }
+        case EasingType::ElasticOut: {
+            if (t == 0.f || t == 1.f) return t;
+            float period = rate, s = period / 4.f;
+            return std::pow(2.f, -10.f * t) * std::sin((t - s) * PI * 2.f / period) + 1.f;
+        }
+        case EasingType::ElasticInOut: {
+            if (t == 0.f || t == 1.f) return t;
+            float period = rate, s = period / 4.f;
+            t = t * 2.f - 1.f;
+            if (t < 0.f) return -0.5f * std::pow(2.f, 10.f * t) * std::sin((t - s) * PI * 2.f / period);
+            return std::pow(2.f, -10.f * t) * std::sin((t - s) * PI * 2.f / period) * 0.5f + 1.f;
+        }
+        case EasingType::BounceIn: return 1.f - bounceOut(1.f - t);
+        case EasingType::BounceOut: return bounceOut(t);
+        case EasingType::BounceInOut:
+            return t < 0.5f ? (1.f - bounceOut(1.f - t * 2.f)) * 0.5f : bounceOut(t * 2.f - 1.f) * 0.5f + 0.5f;
+        case EasingType::ExponentialIn: return t == 0.f ? 0.f : std::pow(2.f, 10.f * (t - 1.f)) - 0.001f;
+        case EasingType::ExponentialOut: return t == 1.f ? 1.f : 1.f - std::pow(2.f, -10.f * t);
+        case EasingType::ExponentialInOut:
+            if (t == 0.f || t == 1.f) return t;
+            t *= 2.f;
+            return t < 1.f ? 0.5f * std::pow(2.f, 10.f * (t - 1.f)) : 0.5f * (2.f - std::pow(2.f, -10.f * (t - 1.f)));
+        case EasingType::SineIn: return 1.f - std::cos(t * PI / 2.f);
+        case EasingType::SineOut: return std::sin(t * PI / 2.f);
+        case EasingType::SineInOut: return -0.5f * (std::cos(PI * t) - 1.f);
+        case EasingType::BackIn: { float k = 1.70158f; return t * t * ((k + 1.f) * t - k); }
+        case EasingType::BackOut: { float k = 1.70158f; t -= 1.f; return t * t * ((k + 1.f) * t + k) + 1.f; }
+        case EasingType::BackInOut: {
+            float k = 1.70158f * 1.525f;
+            t *= 2.f;
+            if (t < 1.f) return t * t * ((k + 1.f) * t - k) / 2.f;
+            t -= 2.f;
+            return (t * t * ((k + 1.f) * t + k)) / 2.f + 1.f;
+        }
+        default: return t;
+    }
+}
+
+}
+
+void animateOnionSkin(CCNode* container, OnionResult const& result, float time) {
+    if (!container || result.tracks.empty()) return;
+    // Play, hold the end for a moment, then loop.
+    float period = std::max(result.animLength, 0.f) + 0.75f;
+    float t = std::fmod(std::max(time, 0.f), period);
+
+    for (size_t i = 0; i < result.tracks.size(); i++) {
+        auto node = container->getChildByTag(ANIM_TAG + static_cast<int>(i));
+        if (!node) continue;
+        auto const& track = result.tracks[i];
+        State s{track.pos, track.rotX, track.rotY, track.scaleX, track.scaleY};
+
+        for (auto const& step : track.steps) {
+            float p;
+            if (t <= step.start) p = 0.f;
+            else if (step.duration <= 0.f || t >= step.start + step.duration) p = 1.f;
+            else p = ease(step.easing, step.easingRate, (t - step.start) / step.duration);
+            if (p == 0.f) continue;
+
+            switch (step.kind) {
+                case AnimStep::Kind::Move:
+                    s.pos = s.pos + step.offset * p;
+                    break;
+                case AnimStep::Kind::Rotate: {
+                    float deg = step.degrees * p;
+                    if (step.hasPivot) s.pos = rotateAround(s.pos, step.pivot, deg);
+                    if (!step.lockRotation) {
+                        s.rotX += deg;
+                        s.rotY += deg;
+                    }
+                    break;
+                }
+                case AnimStep::Kind::Scale: {
+                    float fx = 1.f + (step.scaleX - 1.f) * p;
+                    float fy = 1.f + (step.scaleY - 1.f) * p;
+                    if (step.hasPivot) {
+                        s.pos = CCPoint{step.pivot.x + (s.pos.x - step.pivot.x) * fx, step.pivot.y + (s.pos.y - step.pivot.y) * fy};
+                    }
+                    if (!step.onlyMove) {
+                        s.scaleX *= fx;
+                        s.scaleY *= fy;
+                    }
+                    break;
+                }
+            }
+        }
+
+        node->setPosition(s.pos);
+        node->setRotationX(s.rotX);
+        node->setRotationY(s.rotY);
+        node->setScaleX(s.scaleX);
+        node->setScaleY(s.scaleY);
     }
 }
 

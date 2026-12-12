@@ -25,6 +25,7 @@ class $modify(ZUEditorUI, EditorUI) {
         bool onionEnabled = false;
         Ref<CCNode> onionLayer;
         OnionResult lastOnion;
+        float onionTime = 0.f;
         CCMenuItemSpriteExtra* onionButton = nullptr;
     };
 
@@ -34,6 +35,7 @@ class $modify(ZUEditorUI, EditorUI) {
         m_fields->onionEnabled = Mod::get()->getSavedValue<bool>(ONION_SAVE_KEY, false);
         this->addZUButtons();
         this->schedule(schedule_selector(ZUEditorUI::onionTick), 0.1f);
+        this->schedule(schedule_selector(ZUEditorUI::onionAnimTick));
         return true;
     }
 
@@ -139,6 +141,14 @@ class $modify(ZUEditorUI, EditorUI) {
         return false;
     }
 
+    // Plays the animated preview every frame.
+    void onionAnimTick(float dt) {
+        auto f = m_fields.self();
+        if (!f->onionEnabled || !f->onionLayer || f->lastOnion.tracks.empty()) return;
+        f->onionTime += dt;
+        animateOnionSkin(f->onionLayer, f->lastOnion, f->onionTime);
+    }
+
     void onionTick(float) {
         auto f = m_fields.self();
         if (!f->onionEnabled) return;
@@ -157,5 +167,6 @@ class $modify(ZUEditorUI, EditorUI) {
         if (result.sameAs(f->lastOnion)) return;
         drawOnionSkin(layer, result);
         f->lastOnion = std::move(result);
+        f->onionTime = 0.f;
     }
 };

@@ -9,6 +9,11 @@ Select one or more objects and see translucent ghosts of where they end up after
 **Move**, **Rotate** and **Scale** trigger that targets their groups, in trigger order,
 plus the path they travel.
 
+An **animated copy** also plays the triggers on the selected objects: each trigger starts when it would
+fire (from its X position, or right after the previous one if it's spawn/touch triggered), runs for its
+**duration** with its **easing**, and the preview loops. The *Onion Skin Mode* setting picks ghosts,
+animation, or both.
+
 ## Flood Fill
 Use **K** (PC) or the flood fill button (mobile).
 

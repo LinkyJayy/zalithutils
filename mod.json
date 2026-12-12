@@ -6,7 +6,7 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.3.0",
+	"version": "v1.4.0",
 	"developer": "Zalith9",
 	"description": "Editor utilities: Onion Skin, Flood Fill, D-Pad tweaks and a new color picker.",
 	"tags": [
@@ -30,6 +30,17 @@
 			"name": "Show Buttons On PC",
 			"description": "Also show the <cy>Onion Skin</c> and <cy>Flood Fill</c> buttons in the editor on PC. On mobile they are always shown. (On PC you can use <cg>O</c> and <cg>K</c>.)",
 			"default": false
+		},
+		"onion-mode": {
+			"type": "string",
+			"name": "Onion Skin Mode",
+			"description": "What Onion Skin shows for the selected objects.\n<cg>Ghosts + Animation</c>: see-through ghosts of every step and an animated copy that plays the triggers.\n<cg>Ghosts</c>: only the ghosts and their path.\n<cg>Animation</c>: only the animated copy, which plays the move, rotate and scale triggers with their durations and easing, then loops.",
+			"default": "Ghosts + Animation",
+			"one-of": [
+				"Ghosts + Animation",
+				"Ghosts",
+				"Animation"
+			]
 		},
 		"onion-max-steps": {
 			"type": "int",

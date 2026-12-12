@@ -1,3 +1,7 @@
+# v1.4.0
+- Onion Skin can now play an animated preview of the move, rotate and scale triggers on the selected objects (durations and easing included)
+- New Onion Skin Mode setting: Ghosts + Animation, Ghosts, or Animation
+
 # v1.3.0
 - New color picker: saturation/brightness square, hue bar and H/S/V boxes, with a gear button to switch back to GD's wheel
 
