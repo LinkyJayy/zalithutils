@@ -1,3 +1,6 @@
+# v1.3.0
+- New color picker: saturation/brightness square, hue bar and H/S/V boxes, with a gear button to switch back to GD's wheel
+
 # v1.2.1
 - Fix a crash when editing move triggers: Onion Skin no longer previews trigger objects
 - Onion Skin pauses while a popup is open

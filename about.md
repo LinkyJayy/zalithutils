@@ -24,4 +24,8 @@ Changes GD's own edit tab **D-Pad** (from the mod settings, applied straight awa
     1/2, 1/4, 1/8, pixel) as a little D-Pad, 4 per page, with the other edit buttons underneath.
 - **Swap D-Pad and Movement Types**: puts the D-Pad in the middle and the movement type buttons on the left.
 
+## Color Picker
+GD's color wheel is replaced by a **saturation/brightness square**, a **hue bar** and **H / S / V** boxes,
+in every color popup. The rainbow gear button switches back to GD's wheel (and back again).
+
 You can show the Onion Skin / Flood Fill buttons on PC too in the mod settings.

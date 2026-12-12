@@ -6,9 +6,9 @@
 	},
 	"id": "zalith9.zalithutils",
 	"name": "ZalithUtils",
-	"version": "v1.2.1",
+	"version": "v1.3.0",
 	"developer": "Zalith9",
-	"description": "Editor utilities: Onion Skin, Flood Fill and D-Pad tweaks.",
+	"description": "Editor utilities: Onion Skin, Flood Fill, D-Pad tweaks and a new color picker.",
 	"tags": [
 		"editor",
 		"enhancement",
@@ -73,6 +73,12 @@
 			"name": "Swap D-Pad and Movement Types",
 			"description": "Swap the places of the <cy>D-Pad</c> and the movement type (step size) buttons in the edit tab, so the D-Pad is in the middle. (Not used by the BetterEdit Move Menu.)",
 			"default": false
+		},
+		"new-color-picker": {
+			"type": "bool",
+			"name": "New Color Picker",
+			"description": "Replace GD's color wheel with a <cy>saturation/brightness square</c>, a <cy>hue bar</c> and <cg>H</c>/<cg>S</c>/<cg>V</c> boxes. The rainbow gear button next to the picker switches between this and GD's wheel.",
+			"default": true
 		}
 	}
 }
