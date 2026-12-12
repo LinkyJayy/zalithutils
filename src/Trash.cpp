@@ -5,6 +5,7 @@
 #include <Geode/modify/GameLevelManager.hpp>
 #include <Geode/modify/LevelBrowserLayer.hpp>
 #include <Geode/utils/file.hpp>
+#include <asp/fs.hpp>
 #include <algorithm>
 #include <ctime>
 
